@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>골프 모임 기록</title>
+<style>
+  :root{
+    --turf:#0c3b2e;
+    --turf-deep:#072b21;
+    --fairway:#15573f;
+    --cream:#f3efe2;
+    --paper:#fbf9f2;
+    --line:#cdc6b0;
+    --ink:#1d241f;
+    --muted:#6f7a70;
+    --flag:#c0392b;
+    --gold:#c79a3a;
+    --shadow:rgba(7,33,25,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--turf);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    min-height:100vh;
+    padding:0 0 110px;
+  }
+  /* Header */
+  header{
+    background:linear-gradient(160deg,var(--turf-deep),var(--fairway));
+    color:var(--cream);
+    padding:22px 20px 18px;
+    border-bottom:3px solid var(--gold);
+    position:relative;
+  }
+  header .eyebrow{
+    font-size:11px;letter-spacing:.32em;text-transform:uppercase;
+    color:var(--gold);font-weight:700;margin-bottom:6px;
+  }
+  header h1{
+    margin:0;font-size:26px;font-weight:800;letter-spacing:-.01em;
+    display:flex;align-items:center;gap:9px;
+  }
+  header h1 .flag{
+    display:inline-block;width:14px;height:34px;position:relative;
+  }
+  header h1 .flag::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--cream);}
+  header h1 .flag::after{content:"";position:absolute;left:2px;top:0;width:12px;height:9px;background:var(--flag);clip-path:polygon(0 0,100% 50%,0 100%);}
+  header p.sub{margin:8px 0 0;font-size:12px;color:rgba(243,239,226,.7);}
+
+  /* Stats */
+  .stats-wrap{padding:18px 16px 4px;}
+  .stats-title{
+    font-size:11px;letter-spacing:.2em;color:var(--gold);font-weight:700;
+    text-transform:uppercase;margin:0 0 10px 2px;
+  }
+  .leaderboard{
+    background:var(--paper);
+    border-radius:14px;
+    padding:6px 4px;
+    box-shadow:0 6px 18px var(--shadow);
+  }
+  .lb-row{
+    display:grid;grid-template-columns:1.7fr .8fr .8fr .9fr .8fr;
+    align-items:center;gap:2px;
+    padding:11px 10px;border-bottom:1px solid var(--line);
+  }
+  .lb-head{
+    display:grid;grid-template-columns:1.7fr .8fr .8fr .9fr .8fr;
+    gap:2px;padding:9px 10px 8px;border-bottom:1.5px solid var(--line);
+  }
+  .lb-head span{
+    font-size:10px;font-weight:700;color:var(--muted);
+    letter-spacing:.02em;text-align:center;
+  }
+  .lb-head span:first-child{text-align:left;}
+  .lb-row:last-child{border-bottom:none;}
+  .lb-rank{
+    font-weight:800;font-size:15px;color:var(--muted);text-align:center;
+  }
+  .lb-row.top .lb-rank{color:var(--gold);}
+  .lb-name{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;}
+  .lb-name .rk{font-size:12px;color:var(--muted);font-weight:800;min-width:12px;}
+  .lb-row.top .lb-name .rk{color:var(--gold);}
+  .lb-metric{text-align:center;font-variant-numeric:tabular-nums;}
+  .lb-metric .num{font-weight:800;font-size:15px;color:var(--fairway);}
+  .lb-metric .lab{font-size:10px;color:var(--muted);display:block;margin-top:1px;}
+  .lb-metric.coupon .num{color:var(--flag);}
+  .lb-metric.rate .num{color:var(--gold);}
+  .empty-stat{padding:22px 16px;text-align:center;color:var(--muted);font-size:13px;}
+
+  /* Records list */
+  .records-wrap{padding:20px 16px 4px;}
+  .rec-title{
+    font-size:11px;letter-spacing:.2em;color:var(--gold);font-weight:700;
+    text-transform:uppercase;margin:0 0 10px 2px;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .rec-title .count{color:rgba(243,239,226,.55);font-weight:600;letter-spacing:.05em;}
+  .card{
+    background:var(--paper);
+    border-radius:14px;
+    padding:14px 16px;
+    margin-bottom:11px;
+    box-shadow:0 4px 14px var(--shadow);
+    position:relative;
+    border-left:5px solid var(--fairway);
+  }
+  .card.has-coupon{border-left-color:var(--flag);}
+  .card-top{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .card-date{font-weight:800;font-size:18px;color:var(--turf-deep);letter-spacing:-.01em;}
+  .card-att{font-size:12px;color:var(--muted);font-weight:600;}
+  .card-body{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .att-count{
+    margin-left:auto;font-size:13px;font-weight:800;color:var(--turf-deep);
+    background:rgba(12,59,46,.07);padding:4px 11px;border-radius:999px;
+    white-space:nowrap;
+  }
+  .pill{
+    font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;
+  }
+  .pill.win{background:rgba(21,87,63,.12);color:var(--fairway);}
+  .pill.win::before{content:"🏆 ";}
+  .pill.person{background:rgba(0,0,0,.05);color:var(--ink);}
+  .pill.person::before{content:"👤 ";}
+  .coupon-tag{
+    font-size:12px;font-weight:800;
+    background:var(--flag);color:#fff;padding:3px 9px;border-radius:7px;
+    white-space:nowrap;
+  }
+  .coupon-tag.off{background:rgba(0,0,0,.08);color:var(--muted);}
+  .card-actions{display:flex;gap:8px;margin-top:11px;}
+  .card-actions button{
+    flex:1;border:none;border-radius:9px;padding:8px;font-size:13px;font-weight:700;
+    font-family:inherit;cursor:pointer;
+  }
+  .btn-edit{background:rgba(12,59,46,.08);color:var(--fairway);}
+  .btn-del{background:rgba(192,57,43,.08);color:var(--flag);}
+  .empty-rec{
+    background:var(--paper);border-radius:14px;padding:34px 20px;text-align:center;
+    box-shadow:0 4px 14px var(--shadow);
+  }
+  .empty-rec .big{font-size:32px;margin-bottom:8px;}
+  .empty-rec p{margin:0;color:var(--muted);font-size:14px;line-height:1.5;}
+
+  /* Add button */
+  .fab{
+    position:fixed;left:50%;transform:translateX(-50%);bottom:24px;
+    background:var(--gold);color:var(--turf-deep);
+    border:none;border-radius:999px;
+    padding:15px 30px;font-size:16px;font-weight:800;font-family:inherit;
+    box-shadow:0 8px 22px rgba(199,154,58,.5);cursor:pointer;
+    display:flex;align-items:center;gap:8px;z-index:30;
+  }
+  .fab:active{transform:translateX(-50%) scale(.97);}
+
+  /* Modal */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(7,33,25,.55);
+    display:none;align-items:flex-end;justify-content:center;z-index:50;
+    backdrop-filter:blur(2px);
+  }
+  .modal-bg.open{display:flex;}
+  .modal{
+    background:var(--paper);width:100%;max-width:480px;
+    border-radius:20px 20px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+    max-height:92vh;overflow-y:auto;
+    animation:slideUp .22s ease;
+  }
+  @keyframes slideUp{from{transform:translateY(40px);opacity:.4;}to{transform:translateY(0);opacity:1;}}
+  .modal h2{margin:0 0 18px;font-size:20px;font-weight:800;color:var(--turf-deep);}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;letter-spacing:.04em;}
+  .field input[type=text],.field input[type=date]{
+    width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:10px;
+    font-size:16px;font-family:inherit;background:#fff;color:var(--ink);
+  }
+  .field input:focus{outline:none;border-color:var(--fairway);}
+  .hint{font-size:11px;color:var(--muted);margin-top:5px;}
+  .chip-group{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    padding:10px 15px;border:1.5px solid var(--line);background:#fff;
+    border-radius:999px;font-size:14px;font-weight:700;font-family:inherit;
+    color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+  }
+  .chip.on{background:var(--fairway);border-color:var(--fairway);color:#fff;}
+  .chip.win-on{background:var(--gold);border-color:var(--gold);color:var(--turf-deep);}
+  .chip.cou-on{background:var(--flag);border-color:var(--flag);color:#fff;}
+  .chip .x{
+    font-size:15px;line-height:1;opacity:.6;margin-left:2px;
+  }
+  .add-guest{
+    margin-top:10px;padding:9px 14px;border:1.5px dashed var(--line);
+    background:transparent;border-radius:10px;font-size:13px;font-weight:700;
+    font-family:inherit;color:var(--fairway);cursor:pointer;
+  }
+  .toggle-row{display:flex;gap:10px;}
+  .toggle-row button{
+    flex:1;padding:12px;border:1.5px solid var(--line);background:#fff;border-radius:10px;
+    font-size:14px;font-weight:700;font-family:inherit;color:var(--muted);cursor:pointer;
+  }
+  .toggle-row button.on{background:var(--flag);border-color:var(--flag);color:#fff;}
+  .toggle-row button.on.win{background:var(--fairway);border-color:var(--fairway);}
+  .coupon-extra{margin-top:12px;display:none;}
+  .coupon-extra.show{display:block;}
+  .modal-btns{display:flex;gap:10px;margin-top:8px;}
+  .modal-btns button{
+    flex:1;padding:14px;border:none;border-radius:11px;font-size:15px;font-weight:800;
+    font-family:inherit;cursor:pointer;
+  }
+  .btn-cancel{background:rgba(0,0,0,.06);color:var(--muted);}
+  .btn-save{background:var(--fairway);color:#fff;}
+
+  .modal-bg.confirm{align-items:center;}
+  .confirm-box{
+    background:var(--paper);width:100%;max-width:320px;margin:0 24px;
+    border-radius:18px;padding:24px 22px 20px;text-align:center;
+    animation:slideUp .2s ease;
+  }
+  .confirm-title{font-size:18px;font-weight:800;color:var(--turf-deep);}
+  .confirm-sub{font-size:13px;color:var(--muted);margin:8px 0 18px;}
+  .btn-del-confirm{flex:1;padding:14px;border:none;border-radius:11px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer;background:var(--flag);color:#fff;}
+
+  .footer-note{
+    text-align:center;font-size:11px;color:rgba(243,239,226,.4);
+    padding:14px 20px 0;line-height:1.5;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Club Ledger</div>
+  <h1><span class="flag"></span>골프 모임 기록</h1>
+  <p class="sub">참석 · 승리 · 쿠폰 한눈에 보기</p>
+</header>
+
+<section class="stats-wrap">
+  <div class="stats-title">사람별 성적</div>
+  <div id="leaderboard" class="leaderboard"></div>
+</section>
+
+<section class="records-wrap">
+  <div class="rec-title">기록 <span class="count" id="recCount"></span></div>
+  <div id="recordList"></div>
+</section>
+
+<button class="fab" onclick="openModal()">＋ 기록 추가</button>
+
+<p class="footer-note">이 기록은 이 기기의 브라우저에만 저장됩니다.<br>다른 폰에서는 보이지 않아요.</p>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">기록 추가</h2>
+    <input type="hidden" id="editId">
+
+    <div class="field">
+      <label>날짜</label>
+      <input type="date" id="fDate">
+    </div>
+
+    <div class="field">
+      <label>참석 (여러 명 선택)</label>
+      <div id="attChips" class="chip-group"></div>
+      <button type="button" class="add-guest" onclick="addGuest()">＋ 게스트 추가</button>
+    </div>
+
+    <div class="field">
+      <label>승리자</label>
+      <div id="winChips" class="chip-group"></div>
+      <div class="hint">참석한 사람 중에서 선택돼요.</div>
+    </div>
+
+    <div class="field">
+      <label>쿠폰 받은 사람 (선택 안 하면 없음)</label>
+      <div id="couChips" class="chip-group"></div>
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">취소</button>
+      <button class="btn-save" onclick="saveRecord()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Guest add -->
+<div class="modal-bg confirm" id="guestBg">
+  <div class="confirm-box">
+    <div class="confirm-title">게스트 추가</div>
+    <input type="text" id="guestName" placeholder="게스트 이름" style="width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit;margin:14px 0 4px;">
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeGuest()">취소</button>
+      <button class="btn-save" onclick="confirmGuest()">추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div class="modal-bg confirm" id="confirmBg">
+  <div class="confirm-box">
+    <div class="confirm-title">기록을 삭제할까요?</div>
+    <p class="confirm-sub">삭제하면 되돌릴 수 없어요.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeConfirm()">취소</button>
+      <button class="btn-del-confirm" onclick="doDelete()">삭제</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = "golfRecords_v2";
+
+function load(){
+  try{ return JSON.parse(localStorage.getItem(KEY)) || []; }
+  catch(e){ return []; }
+}
+function save(arr){ localStorage.setItem(KEY, JSON.stringify(arr)); }
+
+function seedIfEmpty(){
+  if(load().length) return;
+  const seed = [
+    {id:id(),date:"2026-06-07",att:"2명(정광민,김태성)",win:"정광민",coupon:""},
+    {id:id(),date:"2026-06-03",att:"3명(정광민,김태성,@)",win:"김태성",coupon:"김태성"},
+    {id:id(),date:"2026-06-03",att:"4명(+@)",win:"정광민",coupon:""},
+    {id:id(),date:"2026-05-31",att:"3명",win:"김태성",coupon:"박경택"},
+    {id:id(),date:"2026-05-25",att:"2명(정광민,김태성)",win:"정광민",coupon:"정광민"},
+    {id:id(),date:"2026-05-22",att:"2명(박경택,김태성)",win:"박경택",coupon:"박경택"},
+    {id:id(),date:"2026-05-22",att:"3명",win:"박경택",coupon:"김태성"},
+    {id:id(),date:"2026-05-10",att:"3명",win:"박경택",coupon:"박경택"},
+    {id:id(),date:"2026-05-05",att:"2명(박경택,김태성)",win:"박경택",coupon:""}
+  ];
+  save(seed);
+}
+
+function id(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function fmtDate(d){
+  if(!d) return "";
+  const p = d.split("-");
+  return p.length===3 ? `${p[0].slice(2)}/${p[1]}/${p[2]}` : d;
+}
+
+function render(){
+  const recs = load().slice().sort((a,b)=> (b.date||"").localeCompare(a.date||""));
+
+  // Leaderboard
+  const stat = {};
+  recs.forEach(r=>{
+    if(r.win){ (stat[r.win]=stat[r.win]||{win:0,coupon:0,att:0}).win++; }
+    if(r.coupon){ (stat[r.coupon]=stat[r.coupon]||{win:0,coupon:0,att:0}).coupon++; }
+    parseNames(r.att).forEach(nm=>{
+      (stat[nm]=stat[nm]||{win:0,coupon:0,att:0}).att++;
+    });
+  });
+  const names = Object.keys(stat).sort((a,b)=> stat[b].win-stat[a].win || stat[b].coupon-stat[a].coupon);
+  const lb = document.getElementById("leaderboard");
+  if(!names.length){
+    lb.innerHTML = '<div class="empty-stat">아직 기록이 없어요.</div>';
+  }else{
+    const head = `<div class="lb-head">
+        <span>이름</span><span>참여</span><span>승리</span><span>승률</span><span>쿠폰</span>
+      </div>`;
+    const rows = names.map((n,i)=>{
+      const denom = stat[n].att || 0;
+      const rate = denom ? Math.round(stat[n].win/denom*100) : 0;
+      return `
+      <div class="lb-row ${i===0?'top':''}">
+        <div class="lb-name"><span class="rk">${i+1}</span>${esc(n)}</div>
+        <div class="lb-metric att"><span class="num">${stat[n].att}</span></div>
+        <div class="lb-metric"><span class="num">${stat[n].win}</span></div>
+        <div class="lb-metric rate"><span class="num">${rate}%</span></div>
+        <div class="lb-metric coupon"><span class="num">${stat[n].coupon}</span></div>
+      </div>`;
+    }).join("");
+    lb.innerHTML = head + rows;
+  }
+
+  // Records
+  const list = document.getElementById("recordList");
+  document.getElementById("recCount").textContent = recs.length ? recs.length+"회" : "";
+  if(!recs.length){
+    list.innerHTML = `<div class="empty-rec"><div class="big">⛳</div><p>아직 기록이 없어요.<br>아래 버튼으로 첫 모임을 추가해 보세요.</p></div>`;
+    return;
+  }
+  list.innerHTML = recs.map(r=>{
+    const others = parseNames(r.att).filter(nm=> nm !== r.win);
+    const otherPills = others.map(nm=>`<span class="pill person">${esc(nm)}</span>`).join("");
+    const cnt = (r.att.match(/(\d+)\s*명/)||[])[1];
+    const cntTag = cnt ? `<span class="att-count">${cnt}명</span>` : "";
+    return `
+    <div class="card ${r.coupon?'has-coupon':''}">
+      <div class="card-top">
+        <span class="card-date">${fmtDate(r.date)}</span>
+        <span class="coupon-tag ${r.coupon?'':'off'}">${r.coupon?esc(r.coupon)+' 🎟 COUPON':'🎟 COUPON'}</span>
+      </div>
+      <div class="card-body">
+        ${r.win?`<span class="pill win">${esc(r.win)}</span>`:""}
+        ${otherPills}
+        ${cntTag}
+      </div>
+      <div class="card-actions">
+        <button class="btn-edit" onclick="openModal('${r.id}')">수정</button>
+        <button class="btn-del" onclick="askDelete('${r.id}')">삭제</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function esc(s){ return (s+"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+// Fixed surname -> full name mapping.
+const SURNAME = { "박":"박경택", "김":"김태성", "정":"정광민" };
+
+function buildNameMap(){
+  return Object.assign({}, SURNAME);
+}
+function parseNames(att){
+  if(!att) return [];
+  const map = buildNameMap();
+  const inside = (att.match(/\(([^)]*)\)/)||[])[1];
+  if(!inside) return [];
+  const out = [];
+  inside.split(/[,，]/).forEach(tok=>{
+    tok = tok.trim();
+    if(!tok || tok==="@" || tok==="+@" || tok==="+") return; // skip unnamed guests
+    tok = tok.replace(/^\+/,"");
+    if(!tok || tok==="@") return;
+    out.push(map[tok[0]] || tok);
+  });
+  return out;
+}
+
+// ---- Modal state ----
+const CORE = ["정광민","김태성","박경택"];
+let mState = { attendees:[], win:"", coupon:"", guests:[] };
+
+function rosterForModal(){
+  // core members + any names seen in records + this-session guests
+  const seen = new Set(CORE);
+  load().forEach(r=>{
+    parseNames(r.att).forEach(n=>seen.add(n));
+    if(r.win) seen.add(r.win);
+    if(r.coupon) seen.add(r.coupon);
+  });
+  mState.guests.forEach(g=>seen.add(g));
+  mState.attendees.forEach(a=>seen.add(a));
+  return Array.from(seen);
+}
+
+function isGuest(name){ return !CORE.includes(name); }
+
+function renderModalChips(){
+  const roster = rosterForModal();
+
+  // Attendance: every roster member is a togglable chip
+  document.getElementById("attChips").innerHTML = roster.map(n=>{
+    const on = mState.attendees.includes(n);
+    const guestX = (isGuest(n))
+      ? `<span class="x" onclick="event.stopPropagation();removeGuest('${esc(n)}')">×</span>` : "";
+    return `<button type="button" class="chip ${on?'on':''}" onclick="toggleAtt('${esc(n)}')">${esc(n)}${guestX}</button>`;
+  }).join("");
+
+  // Winner: only among attendees, single select
+  const winEl = document.getElementById("winChips");
+  if(!mState.attendees.length){
+    winEl.innerHTML = `<span class="hint">먼저 참석자를 선택하세요.</span>`;
+  }else{
+    winEl.innerHTML = mState.attendees.map(n=>
+      `<button type="button" class="chip ${mState.win===n?'win-on':''}" onclick="setWin('${esc(n)}')">🏆 ${esc(n)}</button>`
+    ).join("");
+  }
+
+  // Coupon: none + attendees, single select
+  const couEl = document.getElementById("couChips");
+  const noneOn = !mState.coupon;
+  let html = `<button type="button" class="chip ${noneOn?'on':''}" onclick="setCou('')">없음</button>`;
+  html += mState.attendees.map(n=>
+    `<button type="button" class="chip ${mState.coupon===n?'cou-on':''}" onclick="setCou('${esc(n)}')">🎟 ${esc(n)}</button>`
+  ).join("");
+  couEl.innerHTML = html;
+}
+
+function toggleAtt(n){
+  const i = mState.attendees.indexOf(n);
+  if(i>=0){
+    mState.attendees.splice(i,1);
+    if(mState.win===n) mState.win="";
+    if(mState.coupon===n) mState.coupon="";
+  }else{
+    mState.attendees.push(n);
+  }
+  renderModalChips();
+}
+function setWin(n){ mState.win = (mState.win===n?"":n); renderModalChips(); }
+function setCou(n){ mState.coupon = n; renderModalChips(); }
+
+function addGuest(){
+  document.getElementById("guestName").value = "";
+  document.getElementById("guestBg").classList.add("open");
+  setTimeout(()=>document.getElementById("guestName").focus(), 50);
+}
+function closeGuest(){ document.getElementById("guestBg").classList.remove("open"); }
+function confirmGuest(){
+  const name = (document.getElementById("guestName").value || "").trim();
+  if(!name){ closeGuest(); return; }
+  if(!mState.guests.includes(name) && !CORE.includes(name)) mState.guests.push(name);
+  if(!mState.attendees.includes(name)) mState.attendees.push(name);
+  closeGuest();
+  renderModalChips();
+}
+function removeGuest(name){
+  mState.guests = mState.guests.filter(g=>g!==name);
+  mState.attendees = mState.attendees.filter(a=>a!==name);
+  if(mState.win===name) mState.win="";
+  if(mState.coupon===name) mState.coupon="";
+  renderModalChips();
+}
+
+function attString(){
+  const list = mState.attendees;
+  return list.length ? `${list.length}명(${list.join(",")})` : "";
+}
+
+function openModal(editId){
+  const m = document.getElementById("modalBg");
+  document.getElementById("editId").value = editId || "";
+  mState = { attendees:[], win:"", coupon:"", guests:[] };
+
+  if(editId){
+    const r = load().find(x=>x.id===editId);
+    document.getElementById("modalTitle").textContent = "기록 수정";
+    document.getElementById("fDate").value = r.date || "";
+    mState.attendees = parseNames(r.att);
+    // include winner / coupon person as attendees if missing
+    if(r.win && !mState.attendees.includes(r.win)) mState.attendees.push(r.win);
+    if(r.coupon && !mState.attendees.includes(r.coupon)) mState.attendees.push(r.coupon);
+    mState.win = r.win || "";
+    mState.coupon = r.coupon || "";
+    mState.attendees.forEach(n=>{ if(isGuest(n)) mState.guests.push(n); });
+  }else{
+    document.getElementById("modalTitle").textContent = "기록 추가";
+    document.getElementById("fDate").value = new Date().toISOString().slice(0,10);
+  }
+  renderModalChips();
+  m.classList.add("open");
+}
+function closeModal(){ document.getElementById("modalBg").classList.remove("open"); }
+
+function saveRecord(){
+  const editId = document.getElementById("editId").value;
+  const date = document.getElementById("fDate").value;
+  if(!date){ alert("날짜를 선택해 주세요."); return; }
+  const att = attString();
+  const win = mState.win || "";
+  const coupon = mState.coupon || "";
+
+  const recs = load();
+  if(editId){
+    const r = recs.find(x=>x.id===editId);
+    if(r){ r.date=date; r.att=att; r.win=win; r.coupon=coupon; }
+  }else{
+    recs.push({id:id(),date,att,win,coupon});
+  }
+  save(recs);
+  closeModal();
+  render();
+}
+
+function askDelete(rid){
+  const ov = document.getElementById("confirmBg");
+  ov.dataset.rid = rid;
+  ov.classList.add("open");
+}
+function closeConfirm(){ document.getElementById("confirmBg").classList.remove("open"); }
+function doDelete(){
+  const ov = document.getElementById("confirmBg");
+  const rid = ov.dataset.rid;
+  save(load().filter(x=>x.id!==rid));
+  closeConfirm();
+  render();
+}
+
+document.getElementById("modalBg").addEventListener("click",e=>{
+  if(e.target.id==="modalBg") closeModal();
+});
+document.getElementById("confirmBg").addEventListener("click",e=>{
+  if(e.target.id==="confirmBg") closeConfirm();
+});
+document.getElementById("guestBg").addEventListener("click",e=>{
+  if(e.target.id==="guestBg") closeGuest();
+});
+document.getElementById("guestName").addEventListener("keydown",e=>{
+  if(e.key==="Enter") confirmGuest();
+});
+
+seedIfEmpty();
+render();
+</script>
+</body>
+</html>
